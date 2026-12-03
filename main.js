@@ -8,18 +8,96 @@ document.querySelectorAll('[data-wa]').forEach(a => a.href = wa("Hi ChaleCoco! I
 
 // Products (from Google Sheet via Apps Script, or local file)
 async function loadProducts() {
-  try { const r = await fetch(API ? `${API}?action=list` : 'products.json'); const j = await r.json(); return (j.products || j).filter(p => p.active !== false && p.active !== 'FALSE'); }
-  catch (e) { try { return (await (await fetch('products.json')).json()); } catch (_) { return []; } }
+  try {
+    const r = await fetch(API ? `${API}?action=list` : 'products.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`Product request failed: ${r.status}`);
+    const j = await r.json();
+    return (j.products || j).filter(p => p.active !== false && p.active !== 'FALSE');
+  } catch (e) {
+    if (!API) throw e;
+    console.warn('Using the local product list after the product request failed.', e);
+    const r = await fetch('products.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`Local product request failed: ${r.status}`);
+    const j = await r.json();
+    return (j.products || j).filter(p => p.active !== false && p.active !== 'FALSE');
+  }
 }
 loadProducts().then(ps => {
-  $('#list').innerHTML = ps.map(p => `<div class="row"><div><b>${esc(p.name)}</b><small>${esc(p.desc || '')}</small></div>
-   <div class="act">${p.price ? `<em>GH₵ ${esc(p.price)}</em>` : ''}<a target="_blank" rel="noopener" href="${wa(`Hi ChaleCoco! I'd like to order: ${p.name}`)}">Order &rarr;</a></div></div>`).join('');
+  $('#list').innerHTML = ps.map(p => `<article class="product-card" data-product="${esc(p.id)}">
+    <div class="product-photo">
+      <img src="${esc(p.image || '')}" alt="${esc(p.name)}" draggable="false" onerror="this.hidden=true;this.parentElement.classList.add('missing')">
+      <span class="qty">${esc(p.qty || '')}</span><svg class="photo-fallback" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="10" width="26" height="18" rx="2"></rect><path d="M11 10V6h10v4M3 16h26M13 16v3h6v-3"></path></svg>
+    </div>
+    <div class="product-info">
+      <h3>${esc(p.name)}</h3><p class="product-tagline">${esc(p.tagline || '')}</p>
+      <p class="product-desc">${esc(p.desc || '')}</p>
+      <div class="product-order">${p.price ? `<span class="price">GH₵ ${esc(p.price)}</span>` : ''}<a target="_blank" rel="noopener" href="${esc(wa(`Hi ChaleCoco! I'd like to order: ${p.name}`))}">Order &rarr;</a></div>
+    </div>
+  </article>`).join('');
+}).catch(e => {
+  console.error('Could not load products.', e);
+  $('#list').textContent = 'Products could not be loaded. Please try again later.';
 });
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 // Stepped scenes: one gesture = one scene
 const N = 5, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; let s = 0, lock = 0, acc = 0, last = 0, lastDelta = 0, introActive = true;
 const nav = $('nav'), menuToggle = $('.menu-toggle');
+const benefitSvg = $('.benefit-lines'), benefitCoconut = $('.coco'), benefitCards = [...document.querySelectorAll('.benefit')];
+let benefitTimer = 0, benefitRefreshTimer = 0;
+function positionBenefitLines() {
+  const area = stage.getBoundingClientRect();
+  const coconutRect = benefitCoconut.getBoundingClientRect();
+  const coconut = {
+    left: coconutRect.left - area.left,
+    right: coconutRect.right - area.left,
+    top: coconutRect.top - area.top,
+    bottom: coconutRect.bottom - area.top
+  };
+  benefitSvg.setAttribute('viewBox', `0 0 ${area.width} ${area.height}`);
+  benefitCards.forEach(card => {
+    const dotRect = $('.benefit-dot', card).getBoundingClientRect();
+    const x = dotRect.left + dotRect.width / 2 - area.left;
+    const y = dotRect.top + dotRect.height / 2 - area.top;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const edges = [
+      { x: coconut.left, y: clamp(y, coconut.top, coconut.bottom) },
+      { x: coconut.right, y: clamp(y, coconut.top, coconut.bottom) },
+      { x: clamp(x, coconut.left, coconut.right), y: coconut.top },
+      { x: clamp(x, coconut.left, coconut.right), y: coconut.bottom }
+    ];
+    const edge = edges.reduce((nearest, point) =>
+      Math.hypot(x - point.x, y - point.y) < Math.hypot(x - nearest.x, y - nearest.y) ? point : nearest);
+    const dx = edge.x - x, dy = edge.y - y;
+    let path;
+    if (Math.abs(dx) < 1) {
+      path = `M ${x} ${y} V ${edge.y}`;
+    } else if (Math.abs(dy) < 1) {
+      path = `M ${x} ${y} H ${edge.x}`;
+    } else {
+      const radius = Math.min(10, Math.abs(dx) / 2, Math.abs(dy) / 2);
+      const verticalTurn = edge.y - Math.sign(dy) * radius;
+      const horizontalTurn = x + Math.sign(dx) * radius;
+      path = `M ${x} ${y} V ${verticalTurn} Q ${x} ${edge.y} ${horizontalTurn} ${edge.y} H ${edge.x}`;
+    }
+    $(`[data-benefit-line="${card.dataset.benefit}"]`, benefitSvg)
+      .setAttribute('d', path);
+  });
+}
+function scheduleBenefitLines() {
+  clearTimeout(benefitTimer);
+  stage.removeAttribute('data-benefits-ready');
+  if (reduce) {
+    positionBenefitLines();
+    stage.dataset.benefitsReady = 'true';
+    return;
+  }
+  benefitTimer = setTimeout(() => {
+    if (s !== 2) return;
+    positionBenefitLines();
+    stage.dataset.benefitsReady = 'true';
+  }, 900);
+}
 function closeMenu() { nav.removeAttribute('data-open'); menuToggle.setAttribute('aria-expanded', 'false'); menuToggle.setAttribute('aria-label', 'Open navigation menu'); }
 menuToggle.addEventListener('click', () => {
   const open = menuToggle.getAttribute('aria-expanded') !== 'true';
@@ -28,6 +106,8 @@ menuToggle.addEventListener('click', () => {
   nav.dataset.open = String(open);
 });
 function go(n) { if (introActive) return; n = Math.max(0, Math.min(N - 1, n)); if (n === s) return; s = n; stage.dataset.s = n;
+  if (n === 2) scheduleBenefitLines();
+  else { clearTimeout(benefitTimer); clearTimeout(benefitRefreshTimer); stage.removeAttribute('data-benefits-ready'); }
   lock = performance.now() + (reduce ? 0 : 500); }
 function step(d) { if (performance.now() < lock) return; go(s + d); }
 let introTimer = setTimeout(beginIntro, 3500);
@@ -78,7 +158,14 @@ addEventListener('keydown', e => { const k = e.key;
   if (['ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); step(1); } else if (['ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); step(-1); }
   else if (k === 'Home') go(0); else if (k === 'End') go(N - 1); });
 document.addEventListener('pointerdown', e => { if (menuToggle.getAttribute('aria-expanded') === 'true' && !nav.contains(e.target)) closeMenu(); });
-addEventListener('resize', () => { if (innerWidth > 720 && innerWidth / innerHeight >= .9) closeMenu(); });
+addEventListener('resize', () => {
+  if (innerWidth > 720 && innerWidth / innerHeight >= .9) closeMenu();
+  if (s === 2) {
+    positionBenefitLines();
+    clearTimeout(benefitRefreshTimer);
+    benefitRefreshTimer = setTimeout(() => { if (s === 2) positionBenefitLines(); }, reduce ? 20 : 900);
+  }
+});
 document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => {
   e.preventDefault(); go(+a.dataset.go);
   if (a.closest('nav')) { const wasOpen = menuToggle.getAttribute('aria-expanded') === 'true'; closeMenu(); if (wasOpen) menuToggle.focus(); }

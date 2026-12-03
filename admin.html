@@ -4,18 +4,24 @@
 h1{font:400 32px Agbalumo,cursive;color:#34501F}input,select,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #34501F55;background:#fff;min-height:44px}
 button{background:#34501F;color:#fff;border:0;cursor:pointer;font-weight:600}button.x{background:#a3321f}button.g{background:#fff;color:#34501F;border:1px solid #34501F}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row input{flex:1;min-width:150px}.card{background:#fff;border-radius:16px;padding:14px;margin:10px 0;display:grid;gap:8px}.card.off{opacity:.55}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fields input{width:100%;min-width:0}.fields .wide{grid-column:1/-1}
 #msg{min-height:1.4em;color:#a3321f}</style></head><body><main><h1>ChaleCoco Admin</h1>
 <div class="row"><input id="api" placeholder="Apps Script Web App URL"><input id="pw" type="password" placeholder="Admin password"><button id="load">Load</button></div><p id="msg"></p>
-<div id="add" hidden><h3>Add a product</h3><div class="row"><input id="n" placeholder="Name"><input id="d" placeholder="Short description"></div>
-<div class="row"><input id="pr" placeholder="Price (GH₵, optional)"><select id="t"><option value="green">Green</option><option value="pink">Pink</option></select><button id="addb">Add</button></div></div><div id="list"></div>
+<div id="add" hidden><h3>Add a product</h3><div class="fields">
+<input id="n" placeholder="Name"><input id="tag" placeholder="Tagline">
+<input class="wide" id="d" placeholder="Description"><input id="qty" placeholder="Quantity badge (e.g. 5+ coconuts)">
+<input id="image" placeholder="Image path (e.g. assets/couple.webp)"><input id="pr" placeholder="Price (GH₵, optional)">
+<button id="addb">Add</button></div></div><div id="list"></div>
 <script>
 const $=s=>document.querySelector(s);$('#api').value=localStorage.api||'';
-const call=async(b)=>{const r=await fetch($('#api').value,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({pw:$('#pw').value,...b})});return r.json()};
-function draw(ps){$('#list').innerHTML=ps.map(p=>`<div class="card ${p.active?'':'off'}"><b>${esc(p.name)}</b><small>${esc(p.desc)}</small>
-<div class="row"><input value="${esc(p.price)}" placeholder="Price" onchange="up('${p.id}',{price:this.value})"><button class="g" onclick="up('${p.id}',{active:${!p.active}})">${p.active?'Hide':'Show'}</button><button class="x" onclick="del('${p.id}')">Delete</button></div></div>`).join('')}
+const call=async(b)=>{const r=await fetch($('#api').value,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({pw:$('#pw').value,...b})});if(!r.ok)throw new Error(`Request failed: ${r.status}`);return r.json()};
+const fields=[['name','Name'],['tagline','Tagline'],['desc','Description'],['qty','Quantity'],['image','Image path'],['price','Price (GH₵)']];
+function draw(ps){$('#list').innerHTML=ps.map(p=>`<div class="card ${p.active?'':'off'}" data-id="${esc(p.id)}"><div class="fields">${fields.map(([key,label])=>`<input data-field="${key}" aria-label="${label}" placeholder="${label}" value="${esc(p[key]||'')}">`).join('')}</div>
+<div class="row"><button class="g" data-action="toggle">${p.active?'Hide':'Show'}</button><button class="x" data-action="delete">Delete</button></div></div>`).join('')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function run(b){$('#msg').textContent='';try{const r=await call(b);if(r.error)throw r.error;draw(r.products);$('#add').hidden=false}catch(e){$('#msg').textContent=String(e)}}
-$('#load').onclick=async()=>{localStorage.api=$('#api').value;try{const r=await(await fetch($('#api').value+'?pw='+encodeURIComponent($('#pw').value))).json();draw(r.products);$('#add').hidden=false}catch(e){$('#msg').textContent='Could not load. Check the URL and password.'}};
-const up=(id,p)=>run({action:'update',id,p}),del=id=>confirm('Delete this product?')&&run({action:'delete',id});
-$('#addb').onclick=()=>run({action:'add',p:{name:$('#n').value,desc:$('#d').value,price:$('#pr').value,tone:$('#t').value}});
+$('#load').onclick=async()=>{localStorage.api=$('#api').value;try{const response=await fetch($('#api').value+'?pw='+encodeURIComponent($('#pw').value));if(!response.ok)throw new Error(`Request failed: ${response.status}`);const r=await response.json();if(r.error)throw r.error;draw(r.products);$('#add').hidden=false}catch(e){$('#msg').textContent=String(e)}};
+$('#list').addEventListener('change',e=>{const field=e.target.dataset.field;if(field)run({action:'update',id:e.target.closest('[data-id]').dataset.id,p:{[field]:e.target.value}})});
+$('#list').addEventListener('click',e=>{const action=e.target.dataset.action,card=e.target.closest('[data-id]');if(!action||!card)return;const id=card.dataset.id;if(action==='toggle')run({action:'update',id,p:{active:e.target.textContent==='Hide'?false:true}});if(action==='delete'&&confirm('Delete this product?'))run({action:'delete',id})});
+$('#addb').onclick=()=>run({action:'add',p:{name:$('#n').value,tagline:$('#tag').value,desc:$('#d').value,qty:$('#qty').value,image:$('#image').value,price:$('#pr').value}});
 </script></main></body></html>

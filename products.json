@@ -1,6 +1,6 @@
 [
- {"id":"p1","name":"ChaleCoco Coconut Water (Pink)","desc":"100% pure Ghanaian coconut water, zero added sugar.","price":"","tone":"pink","active":true},
- {"id":"p2","name":"ChaleCoco Coconut Water (Green)","desc":"Hand-picked, fresh from the tree, naturally refreshing.","price":"","tone":"green","active":true},
- {"id":"p3","name":"Fresh Green Coconut","desc":"Ice-cold, ready to sip and scoop.","price":"","tone":"green","active":true},
- {"id":"p4","name":"Event Cooler Pack","desc":"Bottles on ice for teams, weddings and celebrations.","price":"","tone":"pink","active":true}
+ {"id":"weekend","name":"The Me-Time Weekend","tagline":"Sip. Relax. Repeat.","desc":"Treat yourself to 5+ fresh coconuts and a weekend of pure refreshment.","qty":"5+ coconuts","image":"assets/couple.webp","price":"","active":true},
+ {"id":"party","name":"The Family & Friends Party","tagline":"Bring the beach to your backyard.","desc":"50+ fresh coconuts for a crowd that loves to celebrate.","qty":"50+ coconuts","image":"assets/stall.webp","price":"","active":true},
+ {"id":"corporate","name":"The Corporate Chill-Out","tagline":"Because great teams deserve a refreshing break.","desc":"100+ fresh coconuts to elevate your office events, offsites, and hangouts.","qty":"100+ coconuts","image":"corporate.jpg","price":"","active":true},
+ {"id":"bottles","name":"The Ice-Cold Coconut Water Pack","tagline":"Hydration, bottled and chilled.","desc":"5+ bottles of pure, ice-cold coconut water, ready to grab and go.","qty":"5+ bottles","image":"assets/cooler.webp","price":"","active":true}
 ]
