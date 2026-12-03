@@ -67,12 +67,12 @@ nav[data-open="true"] .links a:after{display:none}
 @keyframes benefit-copy-in{to{opacity:1;transform:translateY(0)}}
 /* panels */
 .p2,.p3{position:absolute;inset:0;transform:translateY(100%);transition:transform .9s var(--ep)}
-.p2{z-index:3;background:var(--sea);padding:clamp(66px,8vh,94px) clamp(18px,3vw,56px) clamp(10px,2vh,22px);overflow:hidden}
+.p2{z-index:3;background:var(--sea);padding:clamp(66px,8vh,94px) clamp(18px,3vw,56px) clamp(10px,2vh,22px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .p3{z-index:4;background:var(--pale);color:var(--ink);transition-delay:.15s;overflow:hidden}
-.menu{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(5px,1vh,12px)}
+.menu{min-height:100%;display:grid;grid-template-rows:auto auto auto;gap:clamp(8px,1vh,14px)}
 .menu h2{font-size:clamp(27px,3vw,44px);line-height:1;text-align:center}
-.list{min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.1vw,18px)}
-.product-card{min-width:0;min-height:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:12px;background:#FFF8EC;color:var(--ink)}
+.list{min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:clamp(8px,1.1vw,18px)}
+.product-card{min-width:0;overflow:hidden;display:grid;grid-template-rows:auto auto;border-radius:12px;background:#FFF8EC;color:var(--ink)}
 .product-photo{position:relative;overflow:hidden;aspect-ratio:4/3;background:#cbeaf0}
 .product-photo img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
 .product-photo img[hidden]{display:none}
@@ -87,22 +87,17 @@ nav[data-open="true"] .links a:after{display:none}
 .photo-fallback{display:none;position:absolute;inset:0;margin:auto;width:clamp(28px,4vw,48px);height:clamp(28px,4vw,48px);fill:none;stroke:#555;stroke-width:1.6}
 .product-photo.missing{background:#d3d1c8}
 .product-photo.missing .photo-fallback{display:block}
-.product-info{min-height:0;padding:clamp(7px,.8vw,14px);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:clamp(1px,.25vh,4px)}
-.product-info h3{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:clamp(14px,1.2vw,22px);line-height:1.12;color:#0A4A5C}
-.product-tagline{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:#0C8099;font-size:clamp(10px,.8vw,14px);font-style:italic;line-height:1.25}
-.product-desc{align-self:start;max-height:calc(1.35em * 3);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;font-size:clamp(10px,.72vw,13px);line-height:1.35}
-.product-order{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;font-size:clamp(11px,.8vw,14px)}
+.product-info{min-height:0;padding:clamp(9px,.9vw,14px);display:flex;flex-direction:column;gap:clamp(4px,.45vh,7px)}
+.product-info h3{font-family:var(--body);font-size:clamp(17px,1.35vw,22px);font-weight:600;line-height:1.2;color:#0A4A5C}
+.product-tagline{color:#0C8099;font-size:clamp(14px,1vw,16px);font-style:italic;line-height:1.35}
+.product-desc{font-size:clamp(14px,.95vw,16px);line-height:1.45}
+.product-order{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;margin-top:auto;font-size:clamp(13px,.9vw,15px)}
 .product-order .price{white-space:nowrap}
 .product-order a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px;color:var(--ink);font-weight:600;text-decoration:none;white-space:nowrap}
 .product-order a:hover{text-decoration:underline}
-.occasion{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px}
-.occasion h3{color:#fff;font-size:clamp(14px,1.15vw,19px);white-space:nowrap}
-.occ{list-style:none;display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
-.occ li{padding:3px 8px;border:1px solid rgba(255,255,255,.45);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;font-size:clamp(9px,.68vw,12px);line-height:1.3}
-@media (min-width:1101px){.product-card{height:min(48vh,540px);align-self:center}}
 @media (max-width:1100px){
  .list{grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center}
- .product-card{width:min(100%,30vh);height:min(35vh,420px);align-self:center}
+ .product-card{width:100%;height:auto;align-self:stretch}
 }
 .p3photo-wrap{position:absolute;top:0;right:0;width:68%;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 25%);mask-image:linear-gradient(90deg,transparent 0,#000 25%);pointer-events:none}
 .p3photo{width:100%;height:100%;object-fit:contain;object-position:right center}
@@ -198,39 +193,17 @@ nav[data-open="true"] .links a:after{display:none}
  .benefits-title{font-size:clamp(25px,7vw,32px)}
  .tag0{bottom:max(66px,8vh);font-size:13px;letter-spacing:.16em}
  .explore-hint{left:18px;bottom:max(24px,env(safe-area-inset-bottom));transform:none;font-size:12px}
- .occasion{gap:2px 6px}
- .occasion h3{font-size:12px}
- .occ{gap:3px}
- .occ li{padding:2px 6px;font-size:9px}
- .product-info{padding:5px 7px;gap:0}
- .product-info h3{font-size:clamp(11px,3.5vw,13px);line-height:1}
- .product-tagline{font-size:9px;line-height:1.15;-webkit-line-clamp:1}
- .product-desc{font-size:9px;line-height:1.2;-webkit-line-clamp:2}
- .product-order{min-height:44px;font-size:10px}
+ .product-info{padding:9px;gap:5px}
+ .product-info h3{font-size:clamp(16px,4.2vw,19px);line-height:1.2}
+ .product-tagline{font-size:14px;line-height:1.35}
+ .product-desc{font-size:13px;line-height:1.4}
+ .product-order{min-height:44px;font-size:13px}
  .product-order a{min-height:44px}
-}
-@media (max-height:700px){
- .product-desc{-webkit-line-clamp:2}
-}
-@media (max-height:800px){
- .product-desc{-webkit-line-clamp:2;max-height:2.7em}
- .product-order{margin-top:1px}
-}
-@media (max-height:800px) and (max-width:1100px){
- .product-card{width:min(100%,26vh)}
- .product-info h3{font-size:clamp(11px,3.5vw,13px);line-height:1}
- .product-tagline{-webkit-line-clamp:1}
- .product-desc{-webkit-line-clamp:1;max-height:1.35em}
 }
 @media (max-height:700px) and (max-width:600px){
  .p2{padding-top:58px;padding-bottom:7px}
  .menu{gap:4px}
  .menu h2{font-size:25px}
- .occasion h3{font-size:11px}
- .occ li{font-size:9px;padding:2px 4px}
- .product-card{height:min(35vh,420px)}
- .product-desc{-webkit-line-clamp:1}
- .product-desc{max-height:1.2em}
 }
 @media (min-aspect-ratio:9/10) and (max-height:560px){
  #stage[data-s="2"]{--k:.28}

@@ -1,29 +1,108 @@
 // ===== CONFIG =====
 const WHATSAPP = '233531014722';            // 0531014722 in international format
-const API = '';                              // paste your Apps Script Web App URL here (see README). Empty = uses products.json
+const API = 'https://script.google.com/macros/s/AKfycbz3VNlJM_djryzGkxG2g-oXGPGbXYJQLyOVov2NRWsb9KGJt2t9ba9yioSuIaqKTJhwZg/exec';
 // ==================
 const $ = (s, r = document) => r.querySelector(s), stage = $('#stage');
-const wa = (t) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t)}`;
-document.querySelectorAll('[data-wa]').forEach(a => a.href = wa("Hi ChaleCoco! I'd like to place an order."));
+let whatsapp = WHATSAPP;
+const wa = (t) => `https://wa.me/${whatsapp}?text=${encodeURIComponent(t)}`;
+
+function applySiteSettings(settings = {}) {
+  whatsapp = /^\d{8,15}$/.test(settings.whatsapp || '') ? settings.whatsapp : WHATSAPP;
+  document.querySelectorAll('[data-wa]').forEach(a => a.href = wa("Hi ChaleCoco! I'd like to place an order."));
+  const phone = document.querySelector('.num a[href^="tel:"]');
+  if (phone) {
+    phone.href = `tel:+${whatsapp}`;
+    phone.textContent = whatsapp.startsWith('233') ? `0${whatsapp.slice(3)}` : `+${whatsapp}`;
+  }
+  document.querySelectorAll('[data-social]').forEach(link => {
+    const url = settings[link.dataset.social] || '';
+    const validUrl = (() => {
+      try { return new URL(url).protocol === 'https:'; } catch { return false; }
+    })();
+    if (validUrl) {
+      link.href = url;
+      link.removeAttribute('aria-disabled');
+      link.setAttribute('aria-label', link.dataset.social);
+    } else {
+      link.href = '#';
+      link.setAttribute('aria-disabled', 'true');
+      link.setAttribute('aria-label', `${link.dataset.social} (coming soon)`);
+    }
+  });
+}
+
+function track(event, productId = '') {
+  if (!API) return;
+  let sessionId = sessionStorage.getItem('chalecoco-session');
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    sessionStorage.setItem('chalecoco-session', sessionId);
+  }
+  const endpoint = new URL(API);
+  endpoint.searchParams.set('track', event);
+  endpoint.searchParams.set('sid', sessionId);
+  endpoint.searchParams.set('referrer', document.referrer ? new URL(document.referrer).hostname : 'Direct');
+  endpoint.searchParams.set('path', location.pathname);
+  if (productId) endpoint.searchParams.set('product', productId);
+  new Image().src = endpoint.href;
+}
+
+track('page_view');
 
 // Products (from Google Sheet via Apps Script, or local file)
+function loadProductsJsonp() {
+  return new Promise((resolve, reject) => {
+    const callback = `__chaleCoco_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    let timer;
+    const cleanup = () => {
+      clearTimeout(timer);
+      delete window[callback];
+      script.remove();
+    };
+    window[callback] = data => {
+      cleanup();
+      resolve(data);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('The Apps Script product request failed.'));
+    };
+    script.src = `${API}?action=list&callback=${callback}`;
+    timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('The Apps Script product request timed out.'));
+    }, 12000);
+    document.head.appendChild(script);
+  });
+}
+
 async function loadProducts() {
   try {
-    const r = await fetch(API ? `${API}?action=list` : 'products.json', { cache: 'no-store' });
-    if (!r.ok) throw new Error(`Product request failed: ${r.status}`);
-    const j = await r.json();
-    return (j.products || j).filter(p => p.active !== false && p.active !== 'FALSE');
+    let j;
+    if (API) {
+      j = await loadProductsJsonp();
+    } else {
+      const r = await fetch('products.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error(`Product request failed: ${r.status}`);
+      j = await r.json();
+    }
+    return {
+      products: (j.products || j).filter(p => p.active !== false && p.active !== 'FALSE'),
+      settings: j.settings || {}
+    };
   } catch (e) {
     if (!API) throw e;
-    console.warn('Using the local product list after the product request failed.', e);
+    console.warn('Using the local product list after the Apps Script request failed.', e);
     const r = await fetch('products.json', { cache: 'no-store' });
     if (!r.ok) throw new Error(`Local product request failed: ${r.status}`);
     const j = await r.json();
-    return (j.products || j).filter(p => p.active !== false && p.active !== 'FALSE');
+    return { products: (j.products || j).filter(p => p.active !== false && p.active !== 'FALSE'), settings: {} };
   }
 }
-loadProducts().then(ps => {
-  $('#list').innerHTML = ps.map(p => `<article class="product-card" data-product="${esc(p.id)}">
+loadProducts().then(({ products, settings }) => {
+  applySiteSettings(settings);
+  $('#list').innerHTML = products.map(p => `<article class="product-card" data-product="${esc(p.id)}">
     <div class="product-photo">
       <img src="${esc(p.image || '')}" alt="${esc(p.name)}" draggable="false" onerror="this.hidden=true;this.parentElement.classList.add('missing')">
       <span class="qty">${esc(p.qty || '')}</span><svg class="photo-fallback" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="10" width="26" height="18" rx="2"></rect><path d="M11 10V6h10v4M3 16h26M13 16v3h6v-3"></path></svg>
@@ -38,6 +117,15 @@ loadProducts().then(ps => {
   console.error('Could not load products.', e);
   $('#list').textContent = 'Products could not be loaded. Please try again later.';
 });
+
+function trackProductLinks() {
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="https://wa.me/"]');
+    if (!link) return;
+    track('whatsapp_click', link.closest('[data-product]')?.dataset.product || '');
+  });
+}
+trackProductLinks();
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 // Stepped scenes: one gesture = one scene
@@ -170,4 +258,4 @@ document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', 
   e.preventDefault(); go(+a.dataset.go);
   if (a.closest('nav')) { const wasOpen = menuToggle.getAttribute('aria-expanded') === 'true'; closeMenu(); if (wasOpen) menuToggle.focus(); }
 }));
-document.querySelectorAll('[data-social-placeholder]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+document.querySelectorAll('[data-social][aria-disabled="true"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
