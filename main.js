@@ -1,6 +1,11 @@
 // ===== CONFIG =====
 const WHATSAPP = '233531014722';            // 0531014722 in international format
 const API = 'https://script.google.com/macros/s/AKfycbz3VNlJM_djryzGkxG2g-oXGPGbXYJQLyOVov2NRWsb9KGJt2t9ba9yioSuIaqKTJhwZg/exec';
+const SOCIAL_LINKS = {
+  instagram: 'https://www.instagram.com/chalecocogh?jplx=MTIyM2dtMXhyMWZ1NQ%3D%3D&utm_source=qr',
+  facebook: 'https://www.facebook.com/share/1EnE5HpKDB/?mibextid=wwXIfr',
+  tiktok: 'https://www.tiktok.com/@chalecocogh?_r=1&_t=ZS-9BxeVDvFhDg'
+};
 // ==================
 const $ = (s, r = document) => r.querySelector(s), stage = $('#stage');
 let whatsapp = WHATSAPP;
@@ -15,7 +20,7 @@ function applySiteSettings(settings = {}) {
     phone.textContent = whatsapp.startsWith('233') ? `0${whatsapp.slice(3)}` : `+${whatsapp}`;
   }
   document.querySelectorAll('[data-social]').forEach(link => {
-    const url = settings[link.dataset.social] || '';
+    const url = settings[link.dataset.social] || SOCIAL_LINKS[link.dataset.social] || '';
     const validUrl = (() => {
       try { return new URL(url).protocol === 'https:'; } catch { return false; }
     })();
