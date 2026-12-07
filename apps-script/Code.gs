@@ -7,7 +7,12 @@ const PRODUCT_COLS = ['id', 'name', 'tagline', 'desc', 'qty', 'image', 'price', 
 const VISIT_COLS = ['timestamp', 'event', 'session_id', 'referrer', 'path', 'product_id'];
 const ORDER_COLS = ['id', 'created_at', 'item', 'quantity', 'amount', 'status'];
 const SETTING_KEYS = ['whatsapp', 'instagram', 'facebook', 'tiktok'];
-const DEFAULT_SETTINGS = { whatsapp: '233531014722', instagram: '', facebook: '', tiktok: '' };
+const DEFAULT_SETTINGS = {
+  whatsapp: '233531014722',
+  instagram: 'https://www.instagram.com/chalecocogh?jplx=MTIyM2dtMXhyMWZ1NQ%3D%3D&utm_source=qr',
+  facebook: 'https://www.facebook.com/share/1EnE5HpKDB/?mibextid=wwXIfr',
+  tiktok: 'https://www.tiktok.com/@chalecocogh?_r=1&_t=ZS-9BxeVDvFhDg'
+};
 const ADMIN_ALLOWED_ORIGINS = ['https://firstalphabeta.github.io', 'http://127.0.0.1:4173'];
 const DEFAULT_PRODUCTS = [
   ['weekend', 'The Me-Time Weekend', 'Sip. Relax. Repeat.', 'Treat yourself to 5+ fresh coconuts and a weekend of pure refreshment.', '5+ coconuts', 'assets/couple.webp', '', true],
@@ -80,9 +85,10 @@ function saveSettings(updates) {
 
 function readOrders() {
   const values = dataSheet('Orders', ORDER_COLS).getDataRange().getValues().slice(1);
+  const timeZone = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
   return values.filter(row => row[0] !== '').map(row => ({
     id: String(row[0]),
-    createdAt: row[1] instanceof Date ? row[1].toISOString() : String(row[1]),
+    createdAt: row[1] instanceof Date ? Utilities.formatDate(row[1], timeZone, 'yyyy-MM-dd') : String(row[1]),
     item: String(row[2]),
     quantity: String(row[3]),
     amount: String(row[4]),
@@ -193,12 +199,22 @@ function performAdminAction_(body) {
   } else if (body.action === 'add_order') {
     const order = body.order || {};
     const quantity = Number(order.quantity);
-    const amount = order.amount === '' ? '' : Number(order.amount);
+    const amount = order.amount === '' || order.amount === undefined || order.amount === null
+      ? '' : Number(order.amount);
+    const status = order.status || 'New';
     if (!String(order.item || '').trim()) throw new Error('Order item is required.');
     if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Quantity must be greater than zero.');
     if (amount !== '' && (!Number.isFinite(amount) || amount < 0)) throw new Error('Amount must be zero or more.');
+    if (!['New', 'Confirmed', 'Completed', 'Cancelled'].includes(status)) throw new Error('Invalid order status.');
+    const date = String(order.date || '').trim();
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Order date must be a valid calendar date.');
+    const timeZone = SpreadsheetApp.getActive().getSpreadsheetTimeZone();
+    const createdAt = date ? Utilities.parseDate(date, timeZone, 'yyyy-MM-dd') : new Date();
+    if (date && Utilities.formatDate(createdAt, timeZone, 'yyyy-MM-dd') !== date) {
+      throw new Error('Order date must be a valid calendar date.');
+    }
     dataSheet('Orders', ORDER_COLS).appendRow([
-      Utilities.getUuid().slice(0, 8), new Date(), String(order.item).trim(), quantity, amount, 'New'
+      Utilities.getUuid().slice(0, 8), createdAt, String(order.item).trim(), quantity, amount, status
     ]);
   } else if (body.action === 'update_order') {
     const order = body.order || {};
